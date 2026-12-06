@@ -4,14 +4,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
+const { buildTestMongoUris, assertSafeTestDatabases, safeTeardownTestEnvironment } = require('./mongo-test-safety');
 
 const TEST_URI = process.env.KARTIK_TEST_MONGO_URI || '';
-let app = null; let skip = false;
+let app = null; let skip = false; let testDbConfig = null;
 try {
   const webpush = require('web-push'); const keys = webpush.generateVAPIDKeys();
   Object.assign(process.env, { VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey, VAPID_SUBJECT: 'mailto:test@example.com', JWT_SECRET: 'test-secret', GOOGLE_CLIENT_ID: 'test-client' });
   delete process.env.MONGO_URI;
-  if (TEST_URI) process.env.MONGO_URI = `${TEST_URI.replace(/\/+$/, '')}/kartik_test_${process.pid}_${Date.now()}`;
+  delete process.env.KARTIK_MONGO_URI;
+  if (TEST_URI) {
+    testDbConfig = buildTestMongoUris(TEST_URI);
+    process.env.MONGO_URI = testDbConfig.identityUri;
+    process.env.KARTIK_MONGO_URI = testDbConfig.kartikUri;
+  }
   app = require('../server');
 } catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; skip = `Server dependencies unavailable (${error.code}); run npm install.`; }
 
@@ -97,13 +103,31 @@ test('vow reminder notification text (single, grouped, Hindi)', { skip }, () => 
 // ------------------------------------------------------------------ MongoDB integration (real database)
 const dbSkip = skip || (TEST_URI ? false : 'set KARTIK_TEST_MONGO_URI to run the MongoDB integration tests');
 test('MongoDB integration: save validation, scheduling, de-duplication, global + individual', { skip: dbSkip }, async (t) => {
-  const mongoose = require('mongoose'); const jwt = require('jsonwebtoken'); const { User, KartikState, KartikAlert, PushSubscription } = I.models;
-  await mongoose.connect(process.env.MONGO_URI); await Promise.all([User, KartikState, KartikAlert, PushSubscription].map(m => m.init()));
-  const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const jwt = require('jsonwebtoken'); const { User, KartikState, KartikAlert, PushSubscription } = I.models;
+  const { identityConn, kartikConn } = I.connections;
+  let server = null;
   const sent = []; let failWith = null; const realSend = I.webpush.sendNotification;
+  t.after(async () => {
+    await safeTeardownTestEnvironment({
+      identityConn,
+      kartikConn,
+      expected: testDbConfig,
+      restoreMocks: () => { I.webpush.sendNotification = realSend; },
+      closeHttpServer: async () => {
+        if (!server) return;
+        server.closeAllConnections?.();
+        await new Promise(r => server.close(r));
+      },
+      closeDBs: () => I.closeDBs(),
+    });
+  });
+
+  await I.connectDB();
+  assertSafeTestDatabases(identityConn, kartikConn, testDbConfig);
+  await Promise.all([User, KartikState, KartikAlert, PushSubscription].map(m => m.init()));
+  server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
   I.webpush.sendNotification = async (sub, body) => { if (failWith) { const e = new Error('push failed'); e.statusCode = failWith; throw e; } sent.push(JSON.parse(body)); return { statusCode: 201 }; };
-  t.after(async () => { I.webpush.sendNotification = realSend; server.closeAllConnections?.(); await new Promise(r => server.close(r)); await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
 
   const user = await User.create({ googleId: 'g-test', email: 'dev@example.com', name: 'Dev' });
   const cookie = `token=${jwt.sign({ id: user._id }, process.env.JWT_SECRET)}`;

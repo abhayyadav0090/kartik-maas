@@ -11,8 +11,14 @@ test('public health/config and logout work without a database connection', { ski
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     const health = await fetch(`${base}/api/health`, { headers: { connection: 'close' } });
-    assert.equal(health.status, 200);
-    assert.deepEqual(await health.json().then(({ status, service }) => ({ status, service })), { status: 'ok', service: 'kartik' });
+    assert.equal(health.status, 503);
+    const healthBody = await health.json();
+    assert.deepEqual(
+      { status: healthBody.status, service: healthBody.service, ready: healthBody.ready },
+      { status: 'degraded', service: 'kartik', ready: false },
+    );
+    assert.equal(healthBody.databases.identity.ready, false);
+    assert.equal(healthBody.databases.kartik.ready, false);
 
     const config = await fetch(`${base}/api/config`, { headers: { connection: 'close' } });
     assert.equal(config.status, 200);

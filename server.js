@@ -36,33 +36,116 @@ app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
+const DB_STATES = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
+const identityConn = mongoose.createConnection();
+const kartikConn = mongoose.createConnection();
+const connErrors = { identity: null, kartik: null };
+let identityPromise = null;
+let kartikPromise = null;
 let dbPromise = null;
+
+function redactMongoSecrets(msg) {
+  return String(msg || 'Connection failed').replace(/mongodb(?:\+srv)?:\/\/[^\s,'"]+/gi, '[redacted-uri]');
+}
+
+function sanitizeDbError(err, envName) {
+  if (!err) return null;
+  if (err.code === 'MISSING_ENV') return `${envName} is not configured`;
+  return `${envName} connection failed`;
+}
+
+function connectSingleDB(conn, uri, envName, key, getPromise, setPromise) {
+  if (conn.readyState === 1) {
+    connErrors[key] = null;
+    return Promise.resolve(conn);
+  }
+  if (!uri) {
+    const err = new Error(`${envName} is not configured`);
+    err.code = 'MISSING_ENV';
+    connErrors[key] = sanitizeDbError(err, envName);
+    return Promise.reject(err);
+  }
+  if (getPromise()) return getPromise();
+  if (conn.readyState === 3) {
+    const err = new Error(`${envName} connection is disconnecting`);
+    connErrors[key] = sanitizeDbError(err, envName);
+    return Promise.reject(err);
+  }
+  let rawAttempt;
+  try {
+    rawAttempt = conn.readyState === 2
+      ? conn.asPromise()
+      : conn.openUri(uri, { serverSelectionTimeoutMS: 10000 });
+  } catch (syncErr) {
+    connErrors[key] = sanitizeDbError(syncErr, envName);
+    return Promise.reject(syncErr);
+  }
+  const p = rawAttempt
+    .then(() => {
+      connErrors[key] = null;
+      console.log(`MongoDB connected (${key})`);
+      return conn;
+    })
+    .catch(err => {
+      connErrors[key] = sanitizeDbError(err, envName);
+      throw err;
+    })
+    .finally(() => { setPromise(null); });
+  setPromise(p);
+  return p;
+}
+
+const connectIdentityDB = () => connectSingleDB(
+  identityConn, process.env.MONGO_URI, 'MONGO_URI', 'identity',
+  () => identityPromise, (p) => { identityPromise = p; },
+);
+const connectKartikDB = () => connectSingleDB(
+  kartikConn, process.env.KARTIK_MONGO_URI, 'KARTIK_MONGO_URI', 'kartik',
+  () => kartikPromise, (p) => { kartikPromise = p; },
+);
+const connectionsReady = () => identityConn.readyState === 1 && kartikConn.readyState === 1;
+
 function connectDB() {
-  if (mongoose.connection.readyState === 1) return Promise.resolve();
-  if (!process.env.MONGO_URI) return Promise.reject(new Error('MONGO_URI is not configured'));
-  if (!dbPromise) dbPromise = mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 })
-    .then(() => console.log('MongoDB connected'))
-    .catch(err => { dbPromise = null; throw err; });
+  if (connectionsReady()) {
+    connErrors.identity = null;
+    connErrors.kartik = null;
+    return Promise.resolve();
+  }
+  if (!dbPromise) {
+    dbPromise = Promise.all([connectIdentityDB(), connectKartikDB()])
+      .then(() => undefined)
+      .finally(() => { dbPromise = null; });
+  }
   return dbPromise;
 }
+
 const DB_FREE_ROUTES = new Set(['/api/push/config', '/api/auth/logout']); // public routes that never touch MongoDB
 app.use(['/api/auth', '/api/me', '/api/kartik', '/api/push'], async (req, res, next) => {
   if (DB_FREE_ROUTES.has(String(req.originalUrl || '').split('?')[0])) return next();
-  try { await connectDB(); next(); }
-  catch (err) { console.error('Database connection failed:', err.message); res.status(503).json({ error: 'Database unavailable' }); }
+  try {
+    await connectDB();
+    if (!connectionsReady()) return res.status(503).json({ error: 'Database unavailable' });
+    next();
+  } catch (err) {
+    console.error('Database connection failed:', redactMongoSecrets(err && err.message));
+    res.status(503).json({ error: 'Database unavailable' });
+  }
 });
 
-// These model names/collections intentionally match the existing database so existing progress is preserved.
-const User = mongoose.model('User', new mongoose.Schema({
+// Shared user identity lives on identityConn (nexos.users); strict: true + $set updates preserve NexOS-only fields (e.g. sessionsValidAfter).
+const userSchema = new mongoose.Schema({
   googleId: { type: String, unique: true, index: true }, email: String, name: String,
   nameCustom: { type: Boolean, default: false }, picture: String,
-}, { timestamps: true }));
+}, { timestamps: true, strict: true });
+const User = identityConn.model('User', userSchema);
+
+// Kartik application data and push subscriptions live on kartikConn (kartik_maas).
 const kartikStateSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', unique: true, index: true },
   data: { type: mongoose.Schema.Types.Mixed, default: {} }, revision: { type: Number, default: 0 },
 }, { timestamps: true, minimize: false });
 kartikStateSchema.index({ 'data.vows.reminder.enabled': 1 });
-const KartikState = mongoose.model('KartikState', kartikStateSchema);
+const KartikState = kartikConn.model('KartikState', kartikStateSchema);
 const pushSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true, required: true },
   endpoint: { type: String, unique: true, index: true, required: true },
@@ -71,14 +154,15 @@ const pushSchema = new mongoose.Schema({
   lastSeenAt: { type: Date, default: Date.now },
 }, { timestamps: true, minimize: false });
 pushSchema.index({ userId: 1, updatedAt: -1 });
-const PushSubscription = mongoose.model('PushSubscription', pushSchema);
-const KartikAlert = mongoose.model('KartikAlert', new mongoose.Schema({
+const PushSubscription = kartikConn.model('PushSubscription', pushSchema);
+const kartikAlertSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', unique: true, index: true, required: true },
   enabled: { type: Boolean, default: false }, hour: { type: Number, default: 18, min: 0, max: 23 },
   minute: { type: Number, default: 0, min: 0, max: 59 }, tz: { type: String, default: 'Asia/Kolkata' },
   lastSentFor: { type: String, default: '' },
   vowSent: { type: mongoose.Schema.Types.Mixed, default: {} }, // individual vow reminders: { [vowId]: 'YYYY-MM-DD' in the user's time zone }
-}, { timestamps: true }));
+}, { timestamps: true });
+const KartikAlert = kartikConn.model('KartikAlert', kartikAlertSchema);
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID || '');
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 async function requireAuth(req, res, next) {
@@ -99,11 +183,24 @@ app.post('/api/auth/google', wrap(async (req, res) => {
     const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
     const payload = ticket.getPayload();
     if (!payload || !payload.email_verified) return res.status(401).json({ error: 'Email not verified' });
-    let user = await User.findOne({ googleId: payload.sub });
-    if (!user) user = new User({ googleId: payload.sub });
-    user.email = payload.email; user.picture = payload.picture;
-    if (!user.nameCustom) user.name = payload.name;
-    await user.save();
+    const existingUser = await User.findOne({ googleId: payload.sub }).select('_id nameCustom').lean();
+    const update = { email: payload.email, picture: payload.picture };
+    if (!existingUser || !existingUser.nameCustom) update.name = payload.name;
+    let user;
+    if (existingUser) {
+      user = await User.findOneAndUpdate({ _id: existingUser._id }, { $set: update }, { new: true }).select('_id name email picture').lean();
+    } else {
+      try {
+        user = await User.create({ googleId: payload.sub, ...update });
+      } catch (err) {
+        if (err.code !== 11000) throw err;
+        const raced = await User.findOne({ googleId: payload.sub }).select('_id nameCustom').lean();
+        if (!raced) throw err;
+        const raceUpdate = { email: payload.email, picture: payload.picture };
+        if (!raced.nameCustom) raceUpdate.name = payload.name;
+        user = await User.findOneAndUpdate({ _id: raced._id }, { $set: raceUpdate }, { new: true }).select('_id name email picture').lean();
+      }
+    }
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: `${LOGIN_DAYS}d` });
     res.cookie('token', token, { httpOnly: true, secure: isProd, sameSite: 'lax', path: '/', maxAge: LOGIN_DAYS * 86400000 });
     res.json({ name: user.name, email: user.email, picture: user.picture });
@@ -119,7 +216,7 @@ app.put('/api/me', requireAuth, wrap(async (req, res) => {
   const raw = req.body && req.body.name;
   const name = typeof raw === 'string' ? raw.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() : '';
   if (!name || name.length > 60) return res.status(400).json({ error: 'Enter a name of 1–60 characters.' });
-  const user = await User.findByIdAndUpdate(req.userId, { name, nameCustom: true }, { new: true }).select('name email picture');
+  const user = await User.findByIdAndUpdate(req.userId, { $set: { name, nameCustom: true } }, { new: true }).select('name email picture');
   if (!user) return res.status(401).json({ error: 'User not found' });
   res.json({ name: user.name, email: user.email, picture: user.picture });
 }));
@@ -230,7 +327,7 @@ async function deliverPush(subs, payload, ttl) { // returns { delivered, transie
   let delivered = 0; let transient = false;
   for (const sub of subs) {
     try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), { TTL: ttl, urgency: 'high' }); delivered++; }
-    catch (err) { if (err.statusCode === 404 || err.statusCode === 410) await PushSubscription.deleteOne({ _id: sub._id }); else { if (!err.statusCode || err.statusCode >= 500 || err.statusCode === 429) transient = true; console.warn('Reminder push failed:', err.message); } }
+    catch (err) { if (err.statusCode === 404 || err.statusCode === 410) await PushSubscription.deleteOne({ _id: sub._id, app: 'kartik' }); else { if (!err.statusCode || err.statusCode >= 500 || err.statusCode === 429) transient = true; console.warn('Reminder push failed:', err.message); } }
   }
   return { delivered, transient };
 }
@@ -267,13 +364,13 @@ app.post('/api/kartik/alerts/test', requireAuth, wrap(async (req, res) => {
   const state = st && st.data || {}; const when = `${((a ? a.hour : 18) + 11) % 12 + 1}:${String(a ? a.minute : 0).padStart(2, '0')} ${(a ? a.hour : 18) < 12 ? 'AM' : 'PM'}`; const hi = state.lang === 'hi';
   const payload = { title: hi ? `🔔 ${greeting(state)} — रिमाइंडर चालू हो गया` : `🔔 ${greeting(state)} — reminders are ON`, body: hi ? `परीक्षण सफल रहा। यदि आज कोई व्रत अधूरा होगा, तो ${when} पर रिमाइंडर मिलेगा।` : `Test successful. If any vow is incomplete, you will get a reminder at ${when}.`, url: '/kartik#home', tag: 'kartik-test', kind: 'kartik' };
   let delivered = 0;
-  for (const sub of subs) { try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), { TTL: 600, urgency: 'high' }); delivered++; } catch (err) { if (err.statusCode === 404 || err.statusCode === 410) await PushSubscription.deleteOne({ _id: sub._id }); else console.warn('Test push failed:', err.message); } }
+  for (const sub of subs) { try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(payload), { TTL: 600, urgency: 'high' }); delivered++; } catch (err) { if (err.statusCode === 404 || err.statusCode === 410) await PushSubscription.deleteOne({ _id: sub._id, app: 'kartik' }); else console.warn('Test push failed:', err.message); } }
   if (!delivered) return res.status(502).json({ error: 'The push service rejected the test. Turn reminders off and on again.' });
   res.json({ ok: true, delivered });
 }));
 let sweepRunning = false;
 async function sweepAlerts(now = new Date()) {
-  if (!pushConfigured() || mongoose.connection.readyState !== 1 || sweepRunning) return { skipped: true };
+  if (!pushConfigured() || !connectionsReady() || sweepRunning) return { skipped: true };
   sweepRunning = true; const stats = { due: 0, sent: 0, complete: 0 };
   try {
     const dayIdx = dayIndexIndia(now);
@@ -313,7 +410,7 @@ function dueVowReminders(state, tz, now, sent) {
 }
 let vowSweepRunning = false;
 async function sweepVowReminders(now = new Date()) {
-  if (!pushConfigured() || mongoose.connection.readyState !== 1 || vowSweepRunning) return { skipped: true };
+  if (!pushConfigured() || !connectionsReady() || vowSweepRunning) return { skipped: true };
   vowSweepRunning = true; const stats = { due: 0, sent: 0 };
   try {
     const dayIdx = dayIndexIndia(now); if (dayIdx < 0 || dayIdx >= JOURNEY_DAYS) return { ...stats, outsideJourney: true };
@@ -350,9 +447,14 @@ async function sweepAll(now = new Date()) {
 // UptimeRobot should request /api/health every 5 minutes on the Render Free plan.
 // The scheduler checks every minute; all day calculations use the India calendar.
 let alertSchedulerStarted = false;
+let alertSchedulerTimer = null;
+let bootRetryTimer = null;
 let alertSchedulerRuns = 0;
-function startAlertScheduler() {
-  if (alertSchedulerStarted) return;
+async function startAlertScheduler() {
+  if (alertSchedulerStarted) return true;
+  await connectDB();
+  if (!connectionsReady()) return false;
+  if (alertSchedulerStarted) return true;
   alertSchedulerStarted = true;
   console.log('[Kartik scheduler] started: one-minute checks; journey 26 Oct–24 Nov 2026 (Asia/Kolkata)');
   const run = async () => {
@@ -365,6 +467,10 @@ function startAlertScheduler() {
         return;
       }
       await connectDB();
+      if (!connectionsReady()) {
+        console.warn('[Kartik scheduler] skipped: database connections not ready');
+        return;
+      }
       const stats = await sweepAll();
       // Log every five minutes as well as any meaningful due/send/result event.
       if (alertSchedulerRuns % 5 === 1 || stats.due || stats.sent || stats.complete || stats.vowDue || stats.vowSent || stats.skipped) {
@@ -375,7 +481,28 @@ function startAlertScheduler() {
     }
   };
   void run();
-  setInterval(run, 60 * 1000);
+  alertSchedulerTimer = setInterval(run, 60 * 1000);
+  return true;
+}
+
+async function closeDBs() {
+  if (alertSchedulerTimer) { clearInterval(alertSchedulerTimer); alertSchedulerTimer = null; }
+  alertSchedulerStarted = false;
+  if (bootRetryTimer) { clearInterval(bootRetryTimer); bootRetryTimer = null; }
+  await Promise.allSettled([
+    identityConn.readyState !== 0 ? identityConn.close() : Promise.resolve(),
+    kartikConn.readyState !== 0 ? kartikConn.close() : Promise.resolve(),
+  ]);
+}
+
+function connectionStatus(conn, envName, lastError) {
+  const configured = Boolean(process.env[envName]);
+  const ready = conn.readyState === 1;
+  const state = configured ? (DB_STATES[conn.readyState] || 'unknown') : 'unconfigured';
+  const info = { configured, ready, state };
+  if (!configured) info.error = `${envName} is not configured`;
+  else if (!ready && lastError) info.error = lastError;
+  return info;
 }
 
 app.all('/api/kartik/alerts/tick', wrap(async (req, res) => {
@@ -384,13 +511,67 @@ app.all('/api/kartik/alerts/tick', wrap(async (req, res) => {
   if (!secret || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(403).json({ error: 'Forbidden' });
   res.json({ ok: true, at: new Date().toISOString(), ...(await sweepAll()) });
 }));
-app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'kartik', timestamp: new Date().toISOString() }));
+app.get('/api/health', (req, res) => {
+  const identity = connectionStatus(identityConn, 'MONGO_URI', connErrors.identity);
+  const kartik = connectionStatus(kartikConn, 'KARTIK_MONGO_URI', connErrors.kartik);
+  const ready = identity.ready && kartik.ready;
+  res.status(ready ? 200 : 503).json({
+    status: ready ? 'ok' : 'degraded',
+    service: 'kartik',
+    ready,
+    databases: { identity, kartik },
+    timestamp: new Date().toISOString(),
+  });
+});
 app.get('/', (req, res) => res.redirect(302, '/kartik'));
 app.get('/kartik', (req, res) => res.sendFile(path.join(SITE_DIR, 'kartik.html')));
 app.use(express.static(SITE_DIR, { maxAge: isProd ? '1h' : 0, etag: true }));
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => { console.error('Request error:', err); if (res.headersSent) return next(err); res.status(500).json({ error: 'Something went wrong.' }); });
 
-if (require.main === module) app.listen(PORT, () => { console.log(`Kartik service listening on ${PORT}`); startAlertScheduler(); });
+let server = null;
+let shuttingDown = false;
+async function initStartup() {
+  try {
+    await startAlertScheduler();
+  } catch (err) {
+    console.error('[Kartik startup] Waiting for both database connections before starting scheduler:', redactMongoSecrets(err && err.message));
+    if (!bootRetryTimer) {
+      bootRetryTimer = setInterval(async () => {
+        try {
+          if (await startAlertScheduler()) {
+            clearInterval(bootRetryTimer);
+            bootRetryTimer = null;
+          }
+        } catch (retryErr) {
+          console.error('[Kartik startup] Database connection retry failed:', redactMongoSecrets(retryErr && retryErr.message));
+        }
+      }, 30 * 1000);
+    }
+  }
+}
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, shutting down cleanly...`);
+  try {
+    if (server) {
+      server.closeAllConnections?.();
+      await new Promise(resolve => server.close(() => resolve()));
+    }
+    await closeDBs();
+  } finally {
+    process.exit(0);
+  }
+}
+
+if (require.main === module) {
+  server = app.listen(PORT, () => {
+    console.log(`Kartik service listening on ${PORT}`);
+    void initStartup();
+  });
+  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+  process.once('SIGINT', () => void shutdown('SIGINT'));
+}
 module.exports = app;
-module.exports.internals = { dayIndexIndia, changedFutureDay, vowReminderOf, sanitizeVowReminders, dueVowReminders, reminderPayload, vowReminderPayload, sweepAlerts, sweepVowReminders, sweepAll, models: { User, KartikState, KartikAlert, PushSubscription }, webpush, JOURNEY_DAYS };
+module.exports.internals = { dayIndexIndia, changedFutureDay, vowReminderOf, sanitizeVowReminders, dueVowReminders, reminderPayload, vowReminderPayload, sweepAlerts, sweepVowReminders, sweepAll, connectDB, closeDBs, startAlertScheduler, connectionsReady, connections: { identityConn, kartikConn }, models: { User, KartikState, KartikAlert, PushSubscription }, webpush, JOURNEY_DAYS };
