@@ -14,16 +14,14 @@ const webpush = require('web-push');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const SITE_DIR = path.join(__dirname, 'site');
-const fs = require('node:fs');
-const KARTIK_HTML_PATH = path.join(SITE_DIR, 'kartik.html');
-const KARTIK_HTML_TEMPLATE = fs.readFileSync(KARTIK_HTML_PATH, 'utf8');
-const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+const isProd = process.env.NODE_ENV === 'production';
 const LOGIN_DAYS = 35; // stay signed in for the whole 30-day Kartik journey (plus a few spare days)
 app.set('trust proxy', 1);
 app.use(helmet({
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'", "https://accounts.google.com"],
+    workerSrc: ["'self'"], manifestSrc: ["'self'"],
     frameSrc: ['https://accounts.google.com'], scriptSrcAttr: ["'unsafe-inline'"],
     styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'],
     fontSrc: ["'self'", 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'],
@@ -37,7 +35,7 @@ app.use(morgan((tokens, req, res) => [
 ].join(' ')));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
-app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+app.use('/api', (req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); });
 
 const DB_STATES = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
 const identityConn = mongoose.createConnection();
@@ -123,7 +121,7 @@ function connectDB() {
 }
 
 const DB_FREE_ROUTES = new Set(['/api/push/config', '/api/auth/logout']); // public routes that never touch MongoDB
-app.use(['/api/auth', '/api/me', '/api/kartik', '/api/push'], async (req, res, next) => {
+app.use(['/api/auth', '/api/me', '/api/kartik', '/api/push', '/api/bootstrap'], async (req, res, next) => {
   if (DB_FREE_ROUTES.has(String(req.originalUrl || '').split('?')[0])) return next();
   try {
     await connectDB();
@@ -509,18 +507,12 @@ function connectionStatus(conn, envName, lastError) {
 }
 
 app.all('/api/kartik/alerts/tick', wrap(async (req, res) => {
-  const secret = String(process.env.KARTIK_CRON_KEY || process.env.CRON_SECRET || '');
-  const authHeader = String(req.get('authorization') || '');
-  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  const given = String(req.get('x-cron-key') || bearer || ''); // header only: never put the secret in the URL
+  const secret = String(process.env.KARTIK_CRON_KEY || ''); const given = String(req.get('x-cron-key') || ''); // header only: never put the secret in the URL
   const a = Buffer.from(secret); const b = Buffer.from(given);
   if (!secret || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(403).json({ error: 'Forbidden' });
   res.json({ ok: true, at: new Date().toISOString(), ...(await sweepAll()) });
 }));
-app.get('/api/health', wrap(async (req, res) => {
-  if (process.env.VERCEL === '1' && !connectionsReady()) {
-    await connectDB().catch(() => {});
-  }
+app.get('/api/health', (req, res) => {
   const identity = connectionStatus(identityConn, 'MONGO_URI', connErrors.identity);
   const kartik = connectionStatus(kartikConn, 'KARTIK_MONGO_URI', connErrors.kartik);
   const ready = identity.ready && kartik.ready;
@@ -531,20 +523,47 @@ app.get('/api/health', wrap(async (req, res) => {
     databases: { identity, kartik },
     timestamp: new Date().toISOString(),
   });
+});
+app.get('/api/bootstrap', requireAuth, wrap(async (req, res) => {
+  const [user, doc, alertDoc, devices] = await Promise.all([
+    User.findById(req.userId).select('name email picture').lean(),
+    KartikState.findOne({ userId: req.userId }).lean(),
+    KartikAlert.findOne({ userId: req.userId }).lean(),
+    PushSubscription.countDocuments({ userId: req.userId, app: 'kartik' }),
+  ]);
+  if (!user) return res.status(401).json({ error: 'User not found' });
+  res.json({
+    user: { name: user.name, email: user.email, picture: user.picture },
+    state: doc ? doc.data : null,
+    revision: doc ? (doc.revision || 0) : 0,
+    alerts: alertView(alertDoc, devices),
+    push: { enabled: pushConfigured(), publicKey: pushConfigured() ? VAPID_PUBLIC_KEY : '' },
+  });
 }));
 app.get('/', (req, res) => res.redirect(302, '/kartik'));
 app.get('/kartik', (req, res) => {
-  const rawHost = String(req.get('x-forwarded-host') || req.get('host') || '').trim();
-  const proto = String(req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim() || 'https';
-  if (rawHost && /^[a-z0-9.-]+(?::\d+)?$/i.test(rawHost) && !rawHost.includes('onrender.com')) {
-    const origin = `${proto}://${rawHost}`;
-    const html = KARTIK_HTML_TEMPLATE.replace(/https:\/\/kartik-maas\.(?:onrender\.com|vercel\.app)/g, origin);
-    res.type('html').send(html);
-    return;
-  }
-  res.sendFile(KARTIK_HTML_PATH);
+  if (isProd) res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  res.sendFile(path.join(SITE_DIR, 'kartik.html'));
 });
-app.use(express.static(SITE_DIR, { maxAge: isProd ? '1h' : 0, etag: true }));
+app.use(express.static(SITE_DIR, {
+  maxAge: 0,
+  etag: true,
+  setHeaders: (res, filePath) => {
+    if (/sw\.js$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (!isProd) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (/\?v=/i.test(String(res.req?.originalUrl || '')) && /\.(?:js|css)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (/\.(?:png|webp|svg|ico|woff2?)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    } else if (/\.json$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+    } else {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  },
+}));
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => { console.error('Request error:', err); if (res.headersSent) return next(err); res.status(500).json({ error: 'Something went wrong.' }); });
 

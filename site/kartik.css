@@ -568,3 +568,4 @@ input:focus, select:focus {
 @media(max-width:700px){.vow-rem{padding-left:0}}
 @media(max-width:700px){.nav button{white-space:nowrap}}
 @media(max-width:460px){.nav button{font-size:12px;padding-left:1px;padding-right:1px}}
+html.kv-optimistic-auth #authV{display:none!important}

@@ -7,8 +7,7 @@ This repository is the **standalone Kartik application**: frontend, Express back
 - Server: `server.js`
 - Architecture guide: [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - Environment template: [`.env.example`](.env.example)
-- Vercel config: [`vercel.json`](vercel.json) + serverless entrypoint [`api/index.js`](api/index.js)
-- Render blueprint (legacy fallback): [`render.yaml`](render.yaml)
+- Render blueprint: [`render.yaml`](render.yaml)
 - Frontend markup: `site/kartik.html`
 - Stylesheet: `site/kartik.css`
 - JavaScript: `site/kartik.js`
@@ -16,10 +15,10 @@ This repository is the **standalone Kartik application**: frontend, Express back
 - WhatsApp/link-preview image: `site/kartik-share-26-oct-2026.png` (1200 × 630)
 - Notification examples: `NOTIFICATION-PREVIEW.md`
 
-Set the environment variables listed in [`.env.example`](.env.example) in Vercel Project Settings (migrating exact values from Render). Kartik uses a dual-database setup: `MONGO_URI` connects to the shared user identity database (`User` in `nexos.users`, preserving existing accounts and NexOS-only fields), while `KARTIK_MONGO_URI` connects to the dedicated Kartik Maas database (`KartikState`, `KartikAlert`, and `PushSubscription`). Follow [`SETUP-REMINDERS.md`](SETUP-REMINDERS.md) before deploying and see [`ARCHITECTURE.md`](ARCHITECTURE.md) for details.
+Set the environment variables listed in [`.env.example`](.env.example) in Render. Kartik uses a dual-database setup: `MONGO_URI` connects to the shared user identity database (`User` in `nexos.users`, preserving existing accounts and NexOS-only fields), while `KARTIK_MONGO_URI` connects to the dedicated Kartik Maas database (`KartikState`, `KartikAlert`, and `PushSubscription`). Follow [`SETUP-REMINDERS.md`](SETUP-REMINDERS.md) before deploying and see [`ARCHITECTURE.md`](ARCHITECTURE.md) for details.
 
 
-**Calendar version:** 26 October–24 November 2026. On Vercel Serverless, configure an external trigger (e.g., cron-job.org) or `CRON_SECRET` Vercel cron hitting `/api/kartik/alerts/tick`; see `SETUP-REMINDERS.md`.
+**Calendar version:** 26 October–24 November 2026. Reminder checks run in-process once per minute while the Render web service is running; use UptimeRobot on `/api/health` to provide periodic inbound traffic, but note Render Free uptime and shared-instance-hour limitations. See `SETUP-REMINDERS.md`.
 
 ## Reliability and accessibility improvements
 

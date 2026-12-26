@@ -11,8 +11,8 @@ const byCore=a=>[...a].sort((x,y)=>(!!y.core)-(!!x.core));
 const DEF=["Wake up during Brahma Muhurta","Read Srila Prabhupada’s books","Offer a ghee lamp to Lord Damodara","Recite Damodarastakam","Offer water to Tulasi Maharani","Read prayers of Kunti Maharani & Gajendra Moksha","Read Bhagavad-gita","Hear Krishna-katha","Offer Tulasi leaves to the Lord","Organize or serve in a Damodara program","Vrajvas (visit or remember the holy land of Vraj)","Increase chanting"];
 const HDEF=["ब्रह्म मुहूर्त में उठें","श्रील प्रभुपाद की पुस्तकें पढ़ें","भगवान दामोदर को घी का दीप अर्पित करें","दामोदराष्टकम का पाठ करें","तुलसी महारानी को जल अर्पित करें","कुन्ती महारानी की प्रार्थनाएँ और गजेन्द्र मोक्ष पढ़ें","भगवद्-गीता पढ़ें","कृष्ण-कथा सुनें","भगवान को तुलसी दल अर्पित करें","दामोदर कार्यक्रम में सेवा करें","व्रजवास करें या व्रजधाम का स्मरण करें","हरिनाम-जप बढ़ाएँ"];
 const COPY={
- en:{heroTitle:'Damodar Vows',heroSubtitle:'Kartik Sadhana Tracker · 26 Oct – 24 Nov 2026 · 30 days',heroTagline:'A time for purity · A time for devotion · A time for Krishna',authTitle:'Hare Krishna 🙏',authDesc:'Sign in with Google. Your vows and progress are saved to your account and follow you on every device.',home:'🏠 Home',daily:'🪔 Daily',myVows:'⭐ My Vows',analysis:'📊 Analysis',share:'Share',install:'Install',logout:'Logout',beforeStart:'Kartik begins in',setVows:'— set your vows now',today:'Today is Kartik day',of:'of',ended:'Kartik has concluded — see your journey',preStart:'Kartik begins on 26 Oct 2026. Day 1 opens on its date; you can choose and shape your vows now in My Vows.',locked:'Future days are locked. Today and past days can be edited; each next day unlocks on its date.',finished:'The 30-day journey has ended. You can review and edit any day in the journey.',day:'Day',purnima:'Kartik Purnima 🌕',bonus:'Bonus / closing day ✨',core:'⭐ Core vows',japaLabel:'Rounds of japa today',reflectionLabel:'Reflection / realization',notePlaceholder:'One line of gratitude...',vowsTitle:'Choose & shape your vows',vowsDesc:'⭐ Priority vows appear first every day. Switch vows on or off, rename them, or add your own. Daily checkmarks remain stored, but changing the active vow list can alter historical percentages.',addVowPlaceholder:'Add your own vow (e.g. No sleeping after sunrise)',add:'Add',goalLabel:'Daily japa goal (rounds)',reset:'Restore the 12 vows',journey:'30-day journey',legend:'Green = all active vows done · Gold fill = partial · Gold ring = all ⭐ core vows done',consistency:'Vow-wise consistency',japaChart:'Japa rounds per day',export:'Export backup',import:'Import',saving:'Saving…',saved:'Saved to your account ✓',offline:'Offline / connection issue — local copy retained; retrying…',conflictTitle:'Progress conflict detected',conflictText:'Another device has newer progress. Your local edits remain on this device. Export a backup before reloading the latest saved data.',exportLocal:'Export local backup',reloadLatest:'Reload latest progress',coreAvg:'⭐ Core avg',coreStreak:'⭐ Core streak',corePerfect:'⭐ Core-perfect days',allAvg:'All-vow avg',currentStreak:'Current streak',bestStreak:'Best streak',perfectDays:'Perfect days',totalRounds:'Total rounds',avgRounds:'Avg rounds/day',dayLocked:'That day is not editable yet.',langButton:'हिन्दी'},
- hi:{heroTitle:'दामोदर व्रत',heroSubtitle:'कार्तिक साधना ट्रैकर · 26 अक्टूबर – 24 नवम्बर 2026 · 30 दिन',heroTagline:'शुद्धता का समय · भक्ति का समय · कृष्ण का समय',authTitle:'हरे कृष्ण 🙏',authDesc:'Google से साइन इन करें। आपके व्रत और प्रगति आपके खाते में सुरक्षित रहते हैं और हर डिवाइस पर उपलब्ध रहते हैं।',home:'🏠 होम',daily:'🪔 दैनिक',myVows:'⭐ मेरे व्रत',analysis:'📊 विश्लेषण',share:'शेयर करें',install:'ऐप इंस्टॉल',logout:'लॉग आउट',beforeStart:'कार्तिक शुरू होने में',setVows:'दिन शेष — अभी अपने व्रत तय करें',today:'आज कार्तिक का दिन',of:'में से',ended:'कार्तिक साधना पूरी हुई — अपनी यात्रा देखें',preStart:'कार्तिक 26 अक्टूबर 2026 से शुरू होगा। दिन 1 अपनी तारीख पर खुलेगा; अभी आप मेरे व्रत में अपने व्रत चुन और तय कर सकते हैं।',locked:'भविष्य के दिन बंद हैं। आज और पिछले दिनों में बदलाव कर सकते हैं; अगला दिन अपनी तारीख पर खुलेगा।',finished:'30 दिनों की यात्रा पूरी हो चुकी है। आप किसी भी दिन को देख और संपादित कर सकते हैं।',day:'दिन',purnima:'कार्तिक पूर्णिमा 🌕',bonus:'अतिरिक्त / समापन दिवस ✨',core:'⭐ मुख्य व्रत',japaLabel:'आज जप की मालाएँ',reflectionLabel:'चिंतन / अनुभूति',notePlaceholder:'कृतज्ञता की एक पंक्ति…',vowsTitle:'अपने व्रत चुनें और व्यवस्थित करें',vowsDesc:'⭐ मुख्य व्रत रोज़ सबसे ऊपर दिखते हैं। व्रत चालू/बंद करें, नाम बदलें या अपना व्रत जोड़ें। सोच-समझकर व्रत चुनें।',addVowPlaceholder:'अपना व्रत जोड़ें (जैसे सूर्योदय के बाद न सोना)',add:'जोड़ें',goalLabel:'दैनिक जप लक्ष्य (मालाएँ)',reset:'12 व्रत पुनः रखें',journey:'30-दिन की यात्रा',legend:'हरा = सभी सक्रिय व्रत पूरे · सुनहरा = कुछ व्रत पूरे · सुनहरी सीमा = सभी ⭐ मुख्य व्रत पूरे',consistency:'व्रत के अनुसार निरंतरता',japaChart:'प्रतिदिन जप की मालाएँ',export:'बैकअप डाउनलोड',import:'आयात करें',saving:'सहेजा जा रहा है…',saved:'आपके खाते में सुरक्षित ✓',offline:'कनेक्शन नहीं है — स्थानीय कॉपी सुरक्षित है; फिर प्रयास होगा…',conflictTitle:'प्रगति में टकराव मिला',conflictText:'दूसरे डिवाइस पर नई प्रगति सेव हुई है। आपके स्थानीय बदलाव इसी डिवाइस पर सुरक्षित हैं। नवीनतम डेटा लोड करने से पहले बैकअप डाउनलोड करें।',exportLocal:'स्थानीय बैकअप डाउनलोड',reloadLatest:'नवीनतम प्रगति लोड करें',coreAvg:'⭐ मुख्य व्रत औसत',coreStreak:'⭐ मुख्य व्रत निरंतरता',corePerfect:'⭐ मुख्य व्रत-पूर्ण दिन',allAvg:'सभी व्रत औसत',currentStreak:'वर्तमान निरंतरता',bestStreak:'सर्वश्रेष्ठ निरंतरता',perfectDays:'सभी व्रत-पूर्ण दिन',totalRounds:'कुल मालाएँ',avgRounds:'प्रतिदिन औसत मालाएँ',dayLocked:'यह दिन अभी संपादित नहीं किया जा सकता।',langButton:'English'}
+ en:{heroTitle:'Damodar Vows',heroSubtitle:'Kartik Sadhana Tracker · 26 Oct – 24 Nov 2026 · 30 days',heroTagline:'A time for purity · A time for devotion · A time for Krishna',authTitle:'Hare Krishna 🙏',authDesc:'Sign in with Google. Your vows and progress are saved to your account and follow you on every device.',home:'🏠 Home',daily:'🪔 Daily',myVows:'⭐ My Vows',analysis:'📊 Analysis',share:'Share',install:'Install',logout:'Logout',beforeStart:'Kartik begins in',setVows:'— set your vows now',today:'Today is Kartik day',of:'of',ended:'Kartik has concluded — see your journey',preStart:'Kartik begins on 26 Oct 2026. Day 1 opens on its date; you can choose and shape your vows now in My Vows.',locked:'Future days are locked. Today and past days can be edited; each next day unlocks on its date.',finished:'The 30-day journey has ended. You can review and edit any day in the journey.',day:'Day',purnima:'Kartik Purnima 🌕',bonus:'Bonus / closing day ✨',core:'⭐ Core vows',japaLabel:'Rounds of japa today',reflectionLabel:'Reflection / realization',notePlaceholder:'One line of gratitude...',vowsTitle:'Choose & shape your vows',vowsDesc:'⭐ Priority vows appear first every day. Switch vows on or off, rename them, or add your own. Daily checkmarks remain stored, but changing the active vow list can alter historical percentages.',addVowPlaceholder:'Add your own vow (e.g. No sleeping after sunrise)',add:'Add',goalLabel:'Daily japa goal (rounds)',reset:'Restore the 12 vows',journey:'30-day journey',legend:'Green = all active vows done · Gold fill = partial · Gold ring = all ⭐ core vows done',consistency:'Vow-wise consistency',japaChart:'Japa rounds per day',export:'Export backup',import:'Import',saving:'Saving…',saved:'Saved to your account ✓',offline:'Offline / connection issue — local copy retained; retrying…',conflictTitle:'Progress conflict detected',conflictText:'Another device has newer progress. Your local edits remain on this device. Export a backup before reloading the latest saved data.',exportLocal:'Export local backup',reloadLatest:'Reload latest progress',coreAvg:'⭐ Core avg',coreStreak:'⭐ Core streak',corePerfect:'⭐ Core-perfect days',allAvg:'All-vow avg',currentStreak:'Current streak',bestStreak:'Best streak',perfectDays:'Perfect days',totalRounds:'Total rounds',avgRounds:'Avg rounds/day',dayLocked:'That day is not editable yet.',cachedSync:'Showing cached data · syncing with server…',langButton:'हिन्दी'},
+ hi:{heroTitle:'दामोदर व्रत',heroSubtitle:'कार्तिक साधना ट्रैकर · 26 अक्टूबर – 24 नवम्बर 2026 · 30 दिन',heroTagline:'शुद्धता का समय · भक्ति का समय · कृष्ण का समय',authTitle:'हरे कृष्ण 🙏',authDesc:'Google से साइन इन करें। आपके व्रत और प्रगति आपके खाते में सुरक्षित रहते हैं और हर डिवाइस पर उपलब्ध रहते हैं।',home:'🏠 होम',daily:'🪔 दैनिक',myVows:'⭐ मेरे व्रत',analysis:'📊 विश्लेषण',share:'शेयर करें',install:'ऐप इंस्टॉल',logout:'लॉग आउट',beforeStart:'कार्तिक शुरू होने में',setVows:'दिन शेष — अभी अपने व्रत तय करें',today:'आज कार्तिक का दिन',of:'में से',ended:'कार्तिक साधना पूरी हुई — अपनी यात्रा देखें',preStart:'कार्तिक 26 अक्टूबर 2026 से शुरू होगा। दिन 1 अपनी तारीख पर खुलेगा; अभी आप मेरे व्रत में अपने व्रत चुन और तय कर सकते हैं।',locked:'भविष्य के दिन बंद हैं। आज और पिछले दिनों में बदलाव कर सकते हैं; अगला दिन अपनी तारीख पर खुलेगा।',finished:'30 दिनों की यात्रा पूरी हो चुकी है। आप किसी भी दिन को देख और संपादित कर सकते हैं।',day:'दिन',purnima:'कार्तिक पूर्णिमा 🌕',bonus:'अतिरिक्त / समापन दिवस ✨',core:'⭐ मुख्य व्रत',japaLabel:'आज जप की मालाएँ',reflectionLabel:'चिंतन / अनुभूति',notePlaceholder:'कृतज्ञता की एक पंक्ति…',vowsTitle:'अपने व्रत चुनें और व्यवस्थित करें',vowsDesc:'⭐ मुख्य व्रत रोज़ सबसे ऊपर दिखते हैं। व्रत चालू/बंद करें, नाम बदलें या अपना व्रत जोड़ें। सोच-समझकर व्रत चुनें।',addVowPlaceholder:'अपना व्रत जोड़ें (जैसे सूर्योदय के बाद न सोना)',add:'जोड़ें',goalLabel:'दैनिक जप लक्ष्य (मालाएँ)',reset:'12 व्रत पुनः रखें',journey:'30-दिन की यात्रा',legend:'हरा = सभी सक्रिय व्रत पूरे · सुनहरा = कुछ व्रत पूरे · सुनहरी सीमा = सभी ⭐ मुख्य व्रत पूरे',consistency:'व्रत के अनुसार निरंतरता',japaChart:'प्रतिदिन जप की मालाएँ',export:'बैकअप डाउनलोड',import:'आयात करें',saving:'सहेजा जा रहा है…',saved:'आपके खाते में सुरक्षित ✓',offline:'कनेक्शन नहीं है — स्थानीय कॉपी सुरक्षित है; फिर प्रयास होगा…',conflictTitle:'प्रगति में टकराव मिला',conflictText:'दूसरे डिवाइस पर नई प्रगति सेव हुई है। आपके स्थानीय बदलाव इसी डिवाइस पर सुरक्षित हैं। नवीनतम डेटा लोड करने से पहले बैकअप डाउनलोड करें।',exportLocal:'स्थानीय बैकअप डाउनलोड',reloadLatest:'नवीनतम प्रगति लोड करें',coreAvg:'⭐ मुख्य व्रत औसत',coreStreak:'⭐ मुख्य व्रत निरंतरता',corePerfect:'⭐ मुख्य व्रत-पूर्ण दिन',allAvg:'सभी व्रत औसत',currentStreak:'वर्तमान निरंतरता',bestStreak:'सर्वश्रेष्ठ निरंतरता',perfectDays:'सभी व्रत-पूर्ण दिन',totalRounds:'कुल मालाएँ',avgRounds:'प्रतिदिन औसत मालाएँ',dayLocked:'यह दिन अभी संपादित नहीं किया जा सकता।',cachedSync:'कैश से लोड हुआ · सर्वर से सिंक हो रहा है…',langButton:'English'}
 };
 Object.assign(COPY.en,{prabhu:'PrabhuJi',mataji:'Mataji',addrAsk:'How would you like to be greeted?',addrNone:'Just my name',addrNote:'Optional. Used only for your greeting and reminders. You can change it anytime with the ✎ button.',
  alertTitle:'🔔 Vow reminder',alertHelp:'Daily reminders run only from 26 Oct to 24 Nov 2026, and only when at least one active vow is incomplete. Vows that have their own reminder (My Vows) are not repeated here. Sound and vibration depend on your phone/browser settings.',alertOff:'Off. Turn it on to get a reminder when any of today’s vows are incomplete.',alertOn:'On. If any vow is incomplete, you’ll get a reminder at {t}.',
@@ -29,11 +29,18 @@ Object.assign(COPY.hi,{prabhu:'प्रभु जी',mataji:'माता ज�
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let me=null,cacheIdentity=null,D=null,sel=0,timer=null,serverRevision=0,serverLoaded=false,dirty=false,saving=false,conflicted=false,syncingVisible=false;
+const drop=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const LAST_USER_KEY='kv_last_user_v1';
+let me=null,cacheIdentity=null,D=null,sel=0,timer=null,reconnectTimer=null,reconnectAttempt=0,gsiReady=false,serverRevision=0,serverLoaded=false,dirty=false,saving=false,conflicted=false,syncingVisible=false,verifyingBg=false;
 let preferredLanguage=load('kv_preferred_lang')==='hi'?'hi':'en';
 let languageSelected=false;
 const cacheName=()=>`kv_cache_${cacheIdentity||me}`;
 const pendingName=()=>`kv_pending_${cacheIdentity||me}`;
+const revCacheName=()=>`kv_rev_${cacheIdentity||me}`;
+const alertsCacheName=()=>`kv_alerts_${cacheIdentity||me}`;
+function saveLastUser(u){if(!u)return;const email=String(u.email||'').trim().toLowerCase(),name=String(u.name||u.email||'Devotee').trim()||'Devotee';save(LAST_USER_KEY,{name,email,savedAt:Date.now()})}
+function clearLastUser(){drop(LAST_USER_KEY);try{document.documentElement.classList.remove('kv-optimistic-auth')}catch(e){}}
+function saveAlertsCache(a){if(!a||typeof a!=='object')return;save(alertsCacheName(),{configured:a.configured!==false,enabled:!!a.enabled,hour:Number.isInteger(a.hour)?a.hour:18,minute:Number.isInteger(a.minute)?a.minute:0})}
 function savePending(base=serverRevision){try{if(D)save(pendingName(),{state:JSON.parse(JSON.stringify(D)),baseRevision:base,updatedAt:Date.now()})}catch(e){}}
 function clearPending(){try{localStorage.removeItem(pendingName())}catch(e){}}
 function sameState(a,b){try{return JSON.stringify(a)===JSON.stringify(b)}catch(e){return false}}
@@ -84,10 +91,10 @@ async function push(){
    let payload={};try{payload=await r.json()}catch{}
    if(r.status===409){serverRevision=Number.isSafeInteger(payload.revision)?payload.revision:serverRevision;dirty=false;showConflict(payload.error);return}
    if(r.status===400&&payload.code==='FUTURE_DAY_LOCKED'){dirty=false;showConflict(payload.error);return}
-   if(r.status===428||r.status===401){dirty=true;serverLoaded=false;showConflict(payload.error||'Your session needs to be refreshed. Export a backup before reloading.');return}
+   if(r.status===428||r.status===401){dirty=true;serverLoaded=false;clearLastUser();showConflict(payload.error||'Your session needs to be refreshed. Export a backup before reloading.');return}
    if(!r.ok)throw new Error(payload.error||'save failed');
    if(Number.isSafeInteger(payload.revision))serverRevision=payload.revision;
-   save(cacheName(),D);
+   save(cacheName(),D);save(revCacheName(),serverRevision);saveLastUser({name:me,email:cacheIdentity});
    if(dirty)savePending(serverRevision);else clearPending();
    setSync('saved');
   }
@@ -95,14 +102,17 @@ async function push(){
  finally{saving=false;if(dirty&&serverLoaded&&!conflicted){clearTimeout(timer);timer=setTimeout(push,retryDelay)}if(!document.hidden&&!conflicted)setTimeout(syncOnVisible,80)}
 }
 async function syncOnVisible(){
- if(!me||document.hidden||syncingVisible||conflicted||saving)return;
+ if(!me||document.hidden||syncingVisible||verifyingBg||conflicted||saving)return;
  syncingVisible=true;
  try{
   if(serverLoaded&&dirty){clearTimeout(timer);await push();if(conflicted||dirty)return;}
-  const r=await api('/api/kartik');if(!r.ok)return;
+  const r=await api('/api/kartik');
+  if(r.status===401){serverLoaded=false;clearLastUser();if(dirty||load(pendingName())){showConflict(lang()==='hi'?'आपका सत्र समाप्त हो गया है। फिर से लॉग इन करने से पहले स्थानीय बैकअप डाउनलोड करें।':'Your Google session expired. Export a local backup before reloading to sign in again.')}return;}
+  if(!r.ok)return;
   const j=await r.json();const rev=Number.isSafeInteger(j.revision)?j.revision:0;
+  clearTimeout(reconnectTimer);reconnectAttempt=0;
   if(!serverLoaded){
-   serverLoaded=true;serverRevision=rev;
+   serverLoaded=true;serverRevision=rev;save(revCacheName(),serverRevision);saveLastUser({name:me,email:cacheIdentity});
    if(dirty&&j.state){showConflict();return;}
    if(dirty&&!j.state){await push();return;}
    if(j.state&&Array.isArray(j.state.vows))D=j.state;
@@ -110,49 +120,155 @@ async function syncOnVisible(){
   }
   if(rev>serverRevision){
    if(dirty||saving){showConflict();return;}
-   D=j.state&&Array.isArray(j.state.vows)?j.state:fresh();serverRevision=rev;migrate();
+   D=j.state&&Array.isArray(j.state.vows)?j.state:fresh();serverRevision=rev;save(revCacheName(),serverRevision);migrate();
    preferredLanguage=D.lang==='hi'?'hi':'en';save('kv_preferred_lang',preferredLanguage);languageSelected=false;
    sel=Math.min(Math.max(todayIdx(),0),N-1);save(cacheName(),D);applyLanguage();setSync('saved');
   }
  }catch(e){}finally{syncingVisible=false}
 }
-async function startSession(u){
- me=u.name||u.email||'Devotee';cacheIdentity=String(u.email||me).trim().toLowerCase();
+function applyKartikPayload(j,background){
  let pendingConflict=false;
- try{
-  const r=await api('/api/kartik');if(!r.ok)throw new Error('load failed');
-  const j=await r.json();serverLoaded=true;serverRevision=Number.isSafeInteger(j.revision)?j.revision:0;
-  const cached=load(cacheName())||load(`kv_cache_${me}`);const pending=load(pendingName());
-  const remote=j.state&&Array.isArray(j.state.vows)?j.state:null;
-  if(pending&&pending.state&&Array.isArray(pending.state.vows)){
-   if(remote&&sameState(pending.state,remote)){D=remote;clearPending();}
-   else if(Number(pending.baseRevision)===serverRevision){D=pending.state;dirty=true;}
-   else if(!remote&&Number(pending.baseRevision)===0){D=pending.state;dirty=true;}
-   else{D=pending.state;dirty=true;pendingConflict=true;}
-  }else if(remote){D=remote;}
-  else if(cached&&Array.isArray(cached.vows)){D=cached;trimFutureLogs();dirty=true;savePending(serverRevision);}
-  else D=fresh();
- }catch(e){serverLoaded=false;const pending=load(pendingName());D=(pending&&pending.state)||load(cacheName())||load(`kv_cache_${me}`)||fresh();if(pending&&pending.state)dirty=true;}
+ serverLoaded=true;serverRevision=Number.isSafeInteger(j&&j.revision)?j.revision:0;
+ save(revCacheName(),serverRevision);
+ const cached=load(cacheName())||load(`kv_cache_${me}`);const pending=load(pendingName());
+ const remote=j&&j.state&&Array.isArray(j.state.vows)?j.state:null;
+ if(pending&&pending.state&&Array.isArray(pending.state.vows)){
+  if(remote&&sameState(pending.state,remote)){D=remote;clearPending();dirty=false;}
+  else if(Number(pending.baseRevision)===serverRevision){D=pending.state;dirty=true;}
+  else if(!remote&&Number(pending.baseRevision)===0){D=pending.state;dirty=true;}
+  else{D=pending.state;dirty=true;pendingConflict=true;}
+ }else if(remote){D=remote;}
+ else if(cached&&Array.isArray(cached.vows)){D=cached;trimFutureLogs();dirty=true;savePending(serverRevision);}
+ else D=fresh();
  migrate();
  // Clean up any future-day entries from older versions after login. Keep pending
  // conflict data untouched so a devotee can export it before choosing which copy wins.
  if(!pendingConflict){const beforeTrim=JSON.stringify(D.log);trimFutureLogs();if(JSON.stringify(D.log)!==beforeTrim){dirty=true;save(cacheName(),D);savePending(serverRevision)}}
+ save(cacheName(),D);
+ const prevLang=preferredLanguage;
  if(languageSelected&&D.lang!==preferredLanguage){D.lang=preferredLanguage;dirty=true;savePending(serverRevision)}else{preferredLanguage=D.lang;save('kv_preferred_lang',preferredLanguage)}
- enter();
+ if(background){
+  $('#hello').textContent=helloText();
+  if(preferredLanguage!==prevLang)applyLanguage();else render();
+  loadAlerts(j&&j.alerts,false);askAddress(false);
+ }else{
+  enter({alerts:j&&j.alerts});
+ }
  if(pendingConflict)showConflict();
- if(dirty&&serverLoaded&&!conflicted)timer=setTimeout(push,300);
- if(!serverLoaded)setSync('offline');else if(!dirty)setSync('saved');
+ if(dirty&&serverLoaded&&!conflicted){clearTimeout(timer);timer=setTimeout(push,300)}
+ if(!serverLoaded)setSync('offline');else if(!dirty&&!conflicted)setSync('saved');
 }
-async function boot(){
- try{const r=await api('/api/me');if(r.ok)return startSession(await r.json())}catch(e){}
+async function startSession(u,preloaded){
+ me=u.name||u.email||'Devotee';cacheIdentity=String(u.email||me).trim().toLowerCase();
+ saveLastUser(u);clearTimeout(reconnectTimer);reconnectAttempt=0;
+ if(preloaded&&preloaded.fromBootstrap){applyKartikPayload(preloaded,false);return;}
+ try{
+  const r=await api('/api/kartik');if(!r.ok)throw new Error('load failed');
+  const j=await r.json();
+  applyKartikPayload(j,false);
+ }catch(e){
+  serverLoaded=false;const pending=load(pendingName());
+  D=(pending&&pending.state)||load(cacheName())||load(`kv_cache_${me}`)||fresh();
+  if(pending&&pending.state){dirty=true;serverRevision=Number.isFinite(Number(pending.baseRevision))?Number(pending.baseRevision):0;}
+  else serverRevision=Number(load(revCacheName()))||0;
+  migrate();
+  if(!dirty){const beforeTrim=JSON.stringify(D.log);trimFutureLogs();if(JSON.stringify(D.log)!==beforeTrim){dirty=true;save(cacheName(),D);savePending(serverRevision)}}
+  if(languageSelected&&D.lang!==preferredLanguage){D.lang=preferredLanguage;dirty=true;savePending(serverRevision)}else{preferredLanguage=D.lang;save('kv_preferred_lang',preferredLanguage)}
+  enter({fromCache:true,alerts:load(alertsCacheName())});setSync('offline');scheduleReconnect();
+ }
+}
+function paintCachedWorkspace(){
+ const last=load(LAST_USER_KEY);if(!last||(!last.email&&!last.name))return false;
+ me=last.name||last.email||'Devotee';cacheIdentity=String(last.email||me).trim().toLowerCase();
+ const pending=load(pendingName()),cached=load(cacheName())||load(`kv_cache_${me}`);
+ if(pending&&pending.state&&Array.isArray(pending.state.vows)){
+  D=pending.state;dirty=true;serverRevision=Number.isFinite(Number(pending.baseRevision))?Number(pending.baseRevision):0;
+ }else if(cached&&Array.isArray(cached.vows)){
+  D=cached;serverRevision=Number(load(revCacheName()))||0;
+ }else{
+  D=fresh();serverRevision=Number(load(revCacheName()))||0;
+ }
+ serverLoaded=false;migrate();
+ if(!dirty){const beforeTrim=JSON.stringify(D.log);trimFutureLogs();if(JSON.stringify(D.log)!==beforeTrim)save(cacheName(),D)}
+ if(languageSelected&&D.lang!==preferredLanguage)D.lang=preferredLanguage;else{preferredLanguage=D.lang;save('kv_preferred_lang',preferredLanguage)}
+ enter({fromCache:true,alerts:load(alertsCacheName())});setSync('cachedSync');
+ return true;
+}
+async function fetchSessionSnapshot(){
+ try{
+  const br=await api('/api/bootstrap');
+  if(br&&br.ok){
+   const bj=await br.json();
+   if(bj&&bj.user)return {status:200,user:bj.user,state:bj.state,revision:bj.revision,alerts:bj.alerts||null,fromBootstrap:true};
+   return {status:401};
+  }
+  if(br&&br.status===401)return {status:401};
+  if(br&&br.status>=500)return {status:br.status,offline:true};
+ }catch(e){}
+ try{
+  const mr=await api('/api/me');
+  if(mr&&mr.ok)return {status:200,user:await mr.json(),fromBootstrap:false};
+  if(mr&&mr.status===401)return {status:401};
+  return {status:mr?mr.status:0,offline:true};
+ }catch(e){return {status:0,offline:true};}
+}
+function scheduleReconnect(){
+ clearTimeout(reconnectTimer);
+ if(!me||serverLoaded||conflicted)return;
+ const delay=Math.min(30000,Math.round(3000*Math.pow(1.6,reconnectAttempt)));
+ reconnectAttempt=Math.min(reconnectAttempt+1,6);
+ reconnectTimer=setTimeout(()=>verifySessionInBackground(),delay);
+}
+async function initGoogleSignIn(){
+ if(gsiReady)return;
+ $('#err').textContent='';
  try{const c=await (await api('/api/config')).json();
   if(!c.googleClientId){$('#err').textContent='Google client ID is not configured on the server.';return}
+  gsiReady=true;
   const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';
   sc.onload=()=>{google.accounts.id.initialize({client_id:c.googleClientId,callback:async resp=>{
     const r=await api('/api/auth/google',{method:'POST',body:JSON.stringify({credential:resp.credential})});
-    if(r.ok)startSession(await r.json());else $('#err').textContent='Google login failed. Please try again.'}});
+    if(r.ok){const u=await r.json();saveLastUser(u);startSession(u);}else $('#err').textContent='Google login failed. Please try again.'}});
    google.accounts.id.renderButton($('#gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with'})};
-  document.head.appendChild(sc)}catch(e){$('#err').textContent='Cannot reach the server.'}}
+  sc.onerror=()=>{gsiReady=false;$('#err').textContent='Cannot reach Google Sign-In.'};
+  document.head.appendChild(sc)}catch(e){gsiReady=false;$('#err').textContent='Cannot reach the server.'}
+}
+async function verifySessionInBackground(){
+ if(!me||verifyingBg||conflicted)return;
+ verifyingBg=true;
+ try{
+  const snap=await fetchSessionSnapshot();
+  if(snap.status===200&&snap.user){
+   me=snap.user.name||snap.user.email||'Devotee';cacheIdentity=String(snap.user.email||me).trim().toLowerCase();
+   saveLastUser(snap.user);clearTimeout(reconnectTimer);reconnectAttempt=0;
+   if(snap.fromBootstrap){applyKartikPayload(snap,true);return;}
+   const kr=await api('/api/kartik');
+   if(kr&&kr.status===401){handleExpiredSession();return;}
+   if(!kr||!kr.ok){setSync('offline');scheduleReconnect();return;}
+   applyKartikPayload(await kr.json(),true);
+  }else if(snap.status===401){
+   handleExpiredSession();
+  }else{
+   serverLoaded=false;setSync('offline');scheduleReconnect();
+  }
+ }catch(e){serverLoaded=false;setSync('offline');scheduleReconnect();}
+ finally{verifyingBg=false;}
+}
+function handleExpiredSession(){
+ serverLoaded=false;clearTimeout(reconnectTimer);clearLastUser();
+ if(dirty||load(pendingName())){
+  showConflict(lang()==='hi'?'आपका सत्र समाप्त हो गया है। फिर से लॉग इन करने से पहले स्थानीय बैकअप डाउनलोड करें।':'Your Google session expired. Export a local backup before reloading to sign in again.');
+  return;
+ }
+ me=null;D=null;$('#appV').classList.add('hide');$('#authV').classList.remove('hide');
+ initGoogleSignIn();
+}
+async function boot(){
+ if(paintCachedWorkspace()){verifySessionInBackground();return;}
+ const snap=await fetchSessionSnapshot();
+ if(snap.status===200&&snap.user)return startSession(snap.user,snap);
+ clearLastUser();initGoogleSignIn();
+}
 function updateWhen(){const t=todayIdx();if(t<0)$('#when').textContent=`${tr('beforeStart')} ${-t} ${lang()==='hi'?'दिन बाकी हैं':'day'+(-t>1?'s':'')+' — set your vows now'}`;
  else if(t>=N)$('#when').textContent=tr('ended');else $('#when').textContent=`${tr('today')} ${t+1} ${tr('of')} ${N}`;}
 function helloText(){const raw=me.split('@')[0].split(' ')[0],first=raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase(),a=D&&D.addr;
@@ -163,11 +279,12 @@ function closeAddress(){$('#addrModal').classList.add('hide')}
 $$('#addrModal [data-addr]').forEach(b=>b.onclick=()=>{if(!D)return;D.addr=b.dataset.addr;persist();$('#hello').textContent=helloText();closeAddress()});
 $('#addrEdit').onclick=()=>askAddress(true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAddress()});
-function enter(){const t=todayIdx();sel=Math.min(Math.max(t,0),N-1);
+function enter(opts={}){const t=todayIdx();sel=Math.min(Math.max(t,0),N-1);
+ try{document.documentElement.classList.remove('kv-optimistic-auth')}catch(e){}
  $('#authV').classList.add('hide');$('#appV').classList.remove('hide');
  $('#hello').textContent=helloText();
  const slogan=$('#heroTagline'),slot=$('#sloganSlot');if(slogan&&slot&&slogan.parentNode!==slot)slot.appendChild(slogan);
- applyLanguage();shloka();showTab(tabFromHash(),{scroll:false});loadAlerts();askAddress(false)}
+ applyLanguage();shloka();showTab(tabFromHash(),{scroll:false});loadAlerts(opts.alerts,!!opts.fromCache);if(!opts.fromCache)askAddress(false)}
 function applyLanguage(){
  document.documentElement.lang=lang();document.title=lang()==='hi'?'दामोदर व्रत – कार्तिक साधना ट्रैकर':'Damodar Vows – Kartik Sadhana Tracker';
  const ids=['heroTitle','heroSubtitle','heroTagline','authTitle','authDesc','vowsTitle','vowsDesc','journeyTitle','legend','consistencyTitle','japaChartTitle','vowRemHelp'];
@@ -258,7 +375,7 @@ function floatOne(txt,x){
  if(x===undefined)lastT=now;setTimeout(()=>e.remove(),d*1000)}
 const tick=()=>{if(!document.hidden)floatOne()};setInterval(tick,1000);
 (function tryBg(list){if(!list.length)return;const u=list.splice(Math.floor(Math.random()*list.length),1)[0],im=new Image();im.onload=()=>{$('#bg').style.backgroundImage=`url(${u})`};im.onerror=()=>tryBg(list);im.src=u})([...BG]);
-$('#out').onclick=async()=>{if(!confirm(lang()==='hi'?'क्या आप लॉग आउट करना चाहते हैं?':'Log out of your account?'))return;try{await api('/api/auth/logout',{method:'POST'});if(window.google)google.accounts.id.disableAutoSelect()}catch(e){}location.reload()};
+$('#out').onclick=async()=>{if(!confirm(lang()==='hi'?'क्या आप लॉग आउट करना चाहते हैं?':'Log out of your account?'))return;clearLastUser();try{await api('/api/auth/logout',{method:'POST'});if(window.google)google.accounts.id.disableAutoSelect()}catch(e){}location.reload()};
 /* ===== Four-tab navigation: Home · Daily · My Vows · Analysis (each shows only its own content) ===== */
 const TAB_SECTIONS=['home','today','vows','stats'],TAB_HASH={home:'home',today:'daily',vows:'vows',stats:'analysis'};
 const tabFromHash=()=>{const h=String(location.hash||'').replace('#','').toLowerCase();return TAB_SECTIONS.find(s=>TAB_HASH[s]===h)||'home'};
@@ -286,6 +403,7 @@ $('#reset').onclick=()=>{if(conflicted)return;const have=new Set(D.vows.map(v=>v
 $('#exp').onclick=()=>exportData();
 $('#imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.vows)||d.vows.length>60||!d.log||typeof d.log!=='object')throw new Error('Invalid backup');D=d;migrate();trimFutureLogs();persist();applyLanguage();alert(lang()==='hi'?'बैकअप आयात हो गया।':'Backup imported. Future-day entries were removed.')}catch(x){alert(lang()==='hi'?'यह बैकअप फ़ाइल मान्य नहीं है।':'This backup file is not valid.')}finally{e.target.value=''}};r.readAsText(f)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncOnVisible()});window.addEventListener('focus',syncOnVisible);window.addEventListener('pageshow',syncOnVisible);
+window.addEventListener('online',()=>{if(!me)boot();else if(!serverLoaded)verifySessionInBackground();else syncOnVisible()});
 
 /* ===== Evening vow reminders (web push) ===== */
 const PUSH_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -315,18 +433,26 @@ async function ensureSubscribed(){
  if(!r.ok)throw new Error('subscribe failed');return sub}
 async function saveAlertSettings(enabled,time){const t=time||alertTimeValue();
  const r=await api('/api/kartik/alerts',{method:'PUT',body:JSON.stringify({enabled,hour:t.hour,minute:t.minute,tz:myTz()})});
- if(!r.ok)throw new Error('settings failed');const j=await r.json();Object.assign(alertState,{configured:j.configured,enabled:j.enabled,hour:j.hour,minute:j.minute})}
+ if(!r.ok)throw new Error('settings failed');const j=await r.json();Object.assign(alertState,{configured:j.configured,enabled:j.enabled,hour:j.hour,minute:j.minute});saveAlertsCache(alertState)}
 const anyVowReminderOn=()=>!!D&&D.vows.some(v=>validRem(v.reminder)&&v.reminder.enabled);
 async function dropDeviceSubscription(){
  try{const reg=await navigator.serviceWorker.getRegistration('/sw.js'),sub=reg&&await reg.pushManager.getSubscription();
   if(sub){await api('/api/push/subscribe',{method:'DELETE',body:JSON.stringify({endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}}
 async function releaseDeviceIfIdle(){if(alertState.enabled||anyVowReminderOn()||!PUSH_OK)return;await dropDeviceSubscription()}
 async function sendTest(){const r=await api('/api/kartik/alerts/test',{method:'POST'});if(!r.ok){let j={};try{j=await r.json()}catch(e){}const e=new Error(j.error||'test failed');e.code=j.code;throw e}}
-async function loadAlerts(){
- try{const r=await api('/api/kartik/alerts');if(r.ok){const j=await r.json();Object.assign(alertState,{configured:j.configured,enabled:j.enabled,hour:j.hour,minute:j.minute});
-  if((j.enabled||anyVowReminderOn())&&j.tz!==myTz())saveAlertSettings(j.enabled,{hour:j.hour,minute:j.minute}).catch(()=>{})}}catch(e){}
+async function loadAlerts(preloaded,fromCache){
+ if(preloaded&&typeof preloaded==='object'){
+  Object.assign(alertState,{configured:preloaded.configured!==false,enabled:!!preloaded.enabled,hour:Number.isInteger(preloaded.hour)?preloaded.hour:18,minute:Number.isInteger(preloaded.minute)?preloaded.minute:0});
+  if(!fromCache){
+   saveAlertsCache(alertState);
+   if((alertState.enabled||anyVowReminderOn())&&preloaded.tz&&preloaded.tz!==myTz())saveAlertSettings(alertState.enabled,{hour:alertState.hour,minute:alertState.minute}).catch(()=>{});
+  }
+ }else if(!fromCache){
+  try{const r=await api('/api/kartik/alerts');if(r.ok){const j=await r.json();Object.assign(alertState,{configured:j.configured,enabled:j.enabled,hour:j.hour,minute:j.minute});saveAlertsCache(alertState);
+   if((j.enabled||anyVowReminderOn())&&j.tz!==myTz())saveAlertSettings(j.enabled,{hour:j.hour,minute:j.minute}).catch(()=>{})}}catch(e){}
+ }
  renderAlerts();
- if((alertState.enabled||anyVowReminderOn())&&PUSH_OK&&Notification.permission==='granted')ensureSubscribed().catch(()=>{})}   /* keeps this device's subscription fresh */
+ if(!fromCache&&(alertState.enabled||anyVowReminderOn())&&PUSH_OK&&Notification.permission==='granted')ensureSubscribed().catch(()=>{})}   /* keeps this device's subscription fresh */
 $('#alertToggle').onchange=async ev=>{const want=ev.target.checked;if(alertState.busy){ev.target.checked=!want;return}
  alertState.busy=true;let msg='',bad=false;
  try{

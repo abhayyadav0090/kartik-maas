@@ -72,31 +72,3 @@ test('sign-in lasts the whole journey and cron secret stays out of URLs and logs
   assert.doesNotMatch(server, /req\.query\.key/);
   assert.match(server, /split\('\?'\)\[0\]/);
 });
-
-test('Vercel serverless entrypoint, vercel.json config, and dynamic host canonical tags parse cleanly', async () => {
-  const result = spawnSync(process.execPath, ['--check', path.join(root, 'api/index.js')], { encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr || result.stdout);
-  const vercelCfg = JSON.parse(read('vercel.json'));
-  assert.equal(vercelCfg.version, 2);
-  assert.match(vercelCfg.functions['api/index.js'].includeFiles, /site\/\*\*/);
-  assert.equal(vercelCfg.rewrites[0].destination, '/api/index.js');
-  assert.equal(vercelCfg.crons[0].path, '/api/kartik/alerts/tick');
-
-  const app = require('../api/index.js');
-  const { once } = require('node:events');
-  const srv = app.listen(0, '127.0.0.1');
-  await once(srv, 'listening');
-  try {
-    const base = `http://127.0.0.1:${srv.address().port}`;
-    const res = await fetch(`${base}/kartik`, {
-      headers: { 'x-forwarded-host': 'kartik-preview.vercel.app', 'x-forwarded-proto': 'https', connection: 'close' },
-    });
-    assert.equal(res.status, 200);
-    const html = await res.text();
-    assert.match(html, /https:\/\/kartik-preview\.vercel\.app\/kartik/);
-    assert.match(html, /https:\/\/kartik-preview\.vercel\.app\/kartik-share-26-oct-2026\.png/);
-  } finally {
-    srv.closeAllConnections?.();
-    await new Promise((r) => srv.close(r));
-  }
-});
