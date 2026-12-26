@@ -14,7 +14,10 @@ const webpush = require('web-push');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const SITE_DIR = path.join(__dirname, 'site');
-const isProd = process.env.NODE_ENV === 'production';
+const fs = require('node:fs');
+const KARTIK_HTML_PATH = path.join(SITE_DIR, 'kartik.html');
+const KARTIK_HTML_TEMPLATE = fs.readFileSync(KARTIK_HTML_PATH, 'utf8');
+const isProd = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
 const LOGIN_DAYS = 35; // stay signed in for the whole 30-day Kartik journey (plus a few spare days)
 app.set('trust proxy', 1);
 app.use(helmet({
@@ -506,12 +509,18 @@ function connectionStatus(conn, envName, lastError) {
 }
 
 app.all('/api/kartik/alerts/tick', wrap(async (req, res) => {
-  const secret = String(process.env.KARTIK_CRON_KEY || ''); const given = String(req.get('x-cron-key') || ''); // header only: never put the secret in the URL
+  const secret = String(process.env.KARTIK_CRON_KEY || process.env.CRON_SECRET || '');
+  const authHeader = String(req.get('authorization') || '');
+  const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const given = String(req.get('x-cron-key') || bearer || ''); // header only: never put the secret in the URL
   const a = Buffer.from(secret); const b = Buffer.from(given);
   if (!secret || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(403).json({ error: 'Forbidden' });
   res.json({ ok: true, at: new Date().toISOString(), ...(await sweepAll()) });
 }));
-app.get('/api/health', (req, res) => {
+app.get('/api/health', wrap(async (req, res) => {
+  if (process.env.VERCEL === '1' && !connectionsReady()) {
+    await connectDB().catch(() => {});
+  }
   const identity = connectionStatus(identityConn, 'MONGO_URI', connErrors.identity);
   const kartik = connectionStatus(kartikConn, 'KARTIK_MONGO_URI', connErrors.kartik);
   const ready = identity.ready && kartik.ready;
@@ -522,9 +531,19 @@ app.get('/api/health', (req, res) => {
     databases: { identity, kartik },
     timestamp: new Date().toISOString(),
   });
-});
+}));
 app.get('/', (req, res) => res.redirect(302, '/kartik'));
-app.get('/kartik', (req, res) => res.sendFile(path.join(SITE_DIR, 'kartik.html')));
+app.get('/kartik', (req, res) => {
+  const rawHost = String(req.get('x-forwarded-host') || req.get('host') || '').trim();
+  const proto = String(req.get('x-forwarded-proto') || req.protocol || 'https').split(',')[0].trim() || 'https';
+  if (rawHost && /^[a-z0-9.-]+(?::\d+)?$/i.test(rawHost) && !rawHost.includes('onrender.com')) {
+    const origin = `${proto}://${rawHost}`;
+    const html = KARTIK_HTML_TEMPLATE.replace(/https:\/\/kartik-maas\.(?:onrender\.com|vercel\.app)/g, origin);
+    res.type('html').send(html);
+    return;
+  }
+  res.sendFile(KARTIK_HTML_PATH);
+});
 app.use(express.static(SITE_DIR, { maxAge: isProd ? '1h' : 0, etag: true }));
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((err, req, res, next) => { console.error('Request error:', err); if (res.headersSent) return next(err); res.status(500).json({ error: 'Something went wrong.' }); });

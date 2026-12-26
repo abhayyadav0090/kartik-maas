@@ -3,12 +3,24 @@
 ## Calendar
 The 30-day tracker is aligned to the supplied calendar: **26 October through 24 November 2026 (India calendar)**. Day 1 is 26 October; Day 30 is 24 November. The frontend and backend use the same start date. The date gate prevents scheduled reminders before Day 1 and after Day 30.
 
-## Existing Render service
-This repository is a standalone Node/Express Web Service using two MongoDB connections: `MONGO_URI` for the shared user identity database (`users`) and `KARTIK_MONGO_URI` for the dedicated Kartik Maas database (`kartikstates`, `kartikalerts`, and `pushsubscriptions`). Keep the existing environment values for `MONGO_URI`, `GOOGLE_CLIENT_ID`, `JWT_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`, and ensure `KARTIK_MONGO_URI` is set to the dedicated Kartik database (see [`.env.example`](.env.example) and [`render.yaml`](render.yaml)). No MongoDB collections or saved tracker data need to be deleted or reset.
+## Vercel deployment & environment transfer (from Render)
+This repository runs cleanly on Vercel Serverless via [`vercel.json`](vercel.json) and [`api/index.js`](api/index.js), using two MongoDB connections: `MONGO_URI` for the shared user identity database (`users`) and `KARTIK_MONGO_URI` for the dedicated Kartik Maas database (`kartikstates`, `kartikalerts`, and `pushsubscriptions`).
 
-Build command: `npm install`
-Start command: `npm start`
-Health endpoint: `https://kartik-maas.onrender.com/api/health`
+Copy the exact environment variables from Render into Vercel Project Settings -> Environment Variables (Production & Preview):
+- `NODE_ENV=production`
+- `MONGO_URI`, `KARTIK_MONGO_URI`
+- `JWT_SECRET`, `GOOGLE_CLIENT_ID`
+- `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`
+- `KARTIK_CRON_KEY` (and optional `CRON_SECRET` matching Vercel Cron Authorization header)
+
+Also add your Vercel origin (for example `https://kartik-maas.vercel.app`) to **Authorized JavaScript origins** in Google Cloud Console for `GOOGLE_CLIENT_ID`.
+
+Health endpoint: `/api/health` (e.g. `https://kartik-maas.vercel.app/api/health`, returns HTTP 200 when both MongoDB connections succeed).
+
+## Reminder scheduler on Vercel Serverless
+Because Vercel Serverless functions freeze between requests, the in-process `setInterval` only runs on persistent Node hosts (like Render). On Vercel:
+- `vercel.json` includes a daily fallback Vercel Cron (`0 12 * * *` -> 5:30 PM IST) hitting `/api/kartik/alerts/tick` (supported on Vercel Hobby; expects `CRON_SECRET` in `Authorization: Bearer <secret>`).
+- For minute-level per-vow reminders during **26 Oct – 24 Nov 2026**, trigger `https://kartik-maas.vercel.app/api/kartik/alerts/tick` every 1–5 minutes via `cron-job.org` or GitHub Actions with header `x-cron-key: <KARTIK_CRON_KEY>`.
 
 ## Reminder scheduler
 
